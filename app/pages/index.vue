@@ -2,14 +2,12 @@
 definePageMeta({
   layout: false,
   middleware: [
-    async () => {
-      const api = useApi()
-      try {
-        await api('/wallets?limit=1')
+    () => {
+      const userCookie = useCookie('waletify_user')
+      if (userCookie.value) {
         return navigateTo('/dashboard')
-      } catch (_) {
-        return navigateTo('/login')
       }
+      return navigateTo('/login')
     }
   ]
 })
