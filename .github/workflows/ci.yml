@@ -40,6 +40,10 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
+      - name: Package build for release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: tar -czf frontend-dist.tar.gz .output
+
       - name: Publish to GitHub Releases (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -51,9 +55,9 @@ jobs:
 
             Jalankan di VPS tanpa build:
             ```bash
-            # Output sudah di .output/
+            tar -xzf frontend-dist.tar.gz
             node .output/server/index.mjs
             # atau: pnpm preview
             ```
-          files: .output/**
+          files: frontend-dist.tar.gz
           fail_on_unmatched_files: true
