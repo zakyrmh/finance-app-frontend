@@ -1,4 +1,4 @@
-export type CategoryType = 'income' | 'expense'
+export type CategoryType = 'income' | 'expense' | 'transfer'
 
 export type Category = {
   id: string

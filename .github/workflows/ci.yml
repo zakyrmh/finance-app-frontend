@@ -1,0 +1,58 @@
+name: CI & Release Frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Upload build (debug artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: .output
+          if-no-files-found: error
+
+      - name: Publish to GitHub Releases (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Frontend build #${{ github.run_number }}
+          body: |
+            Build Nuxt 4 pra-produksi dari `main` (commit `${{ github.sha }}`).
+
+            Jalankan di VPS tanpa build:
+            ```bash
+            # Output sudah di .output/
+            node .output/server/index.mjs
+            # atau: pnpm preview
+            ```
+          files: .output/**
+          fail_on_unmatched_files: true

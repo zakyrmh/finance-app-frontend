@@ -24,7 +24,7 @@ const {
 } = useTransactions()
 
 const { wallets, fetchWallets } = useWallets()
-const { categories, incomeCategories, expenseCategories, fetchCategories } = useCategories()
+const { categories, incomeCategories, expenseCategories, transferCategories, fetchCategories } = useCategories()
 const { debts, fetchDebts } = useDebts()
 
 const activeTypeFilter = ref<'all' | 'income' | 'expense' | 'transfer'>('all')
@@ -40,16 +40,20 @@ const transactionForm = reactive({
   type: 'expense' as TransactionType,
   wallet_id: '',
   to_wallet_id: '',
-  category_id: '',
+  transfer_category_id: '',
   description: '',
   transfer_amount: 0,
   selected_debt_id: ''
 })
 
 // Form Dynamic Items
-const formItems = ref<Array<{ item_name: string; qty: number; price: number; is_split: boolean }>>([
-  { item_name: '', qty: 1, price: 0, is_split: false }
+const formItems = ref<Array<{ item_name: string; qty: number; price: number; is_split: boolean; category_id: string }>>([
+  { item_name: '', qty: 1, price: 0, is_split: false, category_id: '' }
 ])
+
+const itemCategoryOptions = computed(() => {
+  return transactionForm.type === 'income' ? incomeCategories.value : expenseCategories.value
+})
 
 // Currency Formatter
 function formatRupiah(amount: number): string {
@@ -128,18 +132,18 @@ function openCreateModal(defaultType: TransactionType = 'expense') {
   transactionForm.type = defaultType
   transactionForm.wallet_id = wallets.value[0]?.id || ''
   transactionForm.to_wallet_id = wallets.value[1]?.id || ''
-  transactionForm.category_id = ''
+  transactionForm.transfer_category_id = ''
   transactionForm.description = ''
   transactionForm.transfer_amount = 0
   transactionForm.selected_debt_id = ''
 
-  formItems.value = [{ item_name: '', qty: 1, price: 0, is_split: false }]
+  formItems.value = [{ item_name: '', qty: 1, price: 0, is_split: false, category_id: '' }]
   formError.value = ''
   showCreateModal.value = true
 }
 
 function addItemRow() {
-  formItems.value.push({ item_name: '', qty: 1, price: 0, is_split: transactionForm.type === 'expense' && !!transactionForm.selected_debt_id })
+  formItems.value.push({ item_name: '', qty: 1, price: 0, is_split: transactionForm.type === 'expense' && !!transactionForm.selected_debt_id, category_id: '' })
 }
 
 function removeItemRow(index: number) {
@@ -169,20 +173,32 @@ async function handleCreateTransaction() {
       formError.value = 'Nominal transfer harus lebih dari 0'
       return
     }
+    if (!transactionForm.transfer_category_id) {
+      formError.value = 'Kategori transfer wajib dipilih'
+      return
+    }
   } else {
     // Validate items
+    if (formItems.value.length > 100) {
+      formError.value = 'Maksimal 100 item per transaksi'
+      return
+    }
     for (let i = 0; i < formItems.value.length; i++) {
       const item = formItems.value[i]
       if (!item || !item.item_name.trim()) {
         formError.value = `Nama item ke-${i + 1} wajib diisi`
         return
       }
-      if (!item.qty || item.qty <= 0) {
-        formError.value = `Jumlah (qty) item ke-${i + 1} harus lebih dari 0`
+      if (!item.qty || item.qty <= 0 || item.qty > 1000000) {
+        formError.value = `Jumlah (qty) item ke-${i + 1} harus antara 1 dan 1.000.000`
         return
       }
-      if (item.price < 0) {
-        formError.value = `Harga item ke-${i + 1} tidak boleh negatif`
+      if (item.price < 0 || item.price > 10000000000000) {
+        formError.value = `Harga item ke-${i + 1} tidak valid`
+        return
+      }
+      if (!item.category_id) {
+        formError.value = `Kategori item ke-${i + 1} wajib dipilih`
         return
       }
     }
@@ -200,7 +216,8 @@ async function handleCreateTransaction() {
           item_name: 'Transfer saldo',
           qty: 1,
           price: Number(transactionForm.transfer_amount),
-          is_split: false
+          is_split: false,
+          category_id: transactionForm.transfer_category_id
         }
       ]
     } else {
@@ -209,6 +226,7 @@ async function handleCreateTransaction() {
         qty: Number(item.qty),
         price: Number(item.price),
         is_split: item.is_split || (transactionForm.type === 'expense' && !!transactionForm.selected_debt_id),
+        category_id: item.category_id,
         debt_id: (item.is_split || !!transactionForm.selected_debt_id) ? transactionForm.selected_debt_id || undefined : undefined
       }))
     }
@@ -217,7 +235,6 @@ async function handleCreateTransaction() {
       type: transactionForm.type,
       wallet_id: transactionForm.wallet_id,
       to_wallet_id: transactionForm.type === 'transfer' ? transactionForm.to_wallet_id : undefined,
-      category_id: transactionForm.category_id || undefined,
       description: transactionForm.description.trim() || undefined,
       items: itemsPayload
     })
@@ -240,12 +257,12 @@ async function handleCreateTransaction() {
     <template #header-action>
       <button 
         @click="openCreateModal('expense')"
-        class="py-2 px-3.5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs sm:text-sm font-semibold rounded-buttons transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+        class="py-2 px-3 sm:px-3.5 min-h-11 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs sm:text-sm font-semibold rounded-buttons transition-all shadow-xs flex items-center gap-1.5 sm:gap-2 cursor-pointer"
       >
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        <span>Catat Transaksi</span>
+        <span class="whitespace-nowrap">Catat<span class="hidden sm:inline"> Transaksi</span></span>
       </button>
     </template>
 
@@ -307,11 +324,11 @@ async function handleCreateTransaction() {
               <!-- Double Controls: Type Tabs & Wallet Filter -->
               <div class="flex flex-wrap items-center gap-3">
                 <!-- Type Switcher -->
-                <div class="inline-flex bg-paper p-1 rounded-xl border border-hairline">
+                <div class="inline-flex flex-wrap bg-paper p-1 rounded-xl border border-hairline max-w-full">
                   <button 
                     @click="activeTypeFilter = 'all'"
                     :class="[
-                      'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+                      'min-h-11 px-3 rounded-lg text-sm font-semibold transition-all cursor-pointer',
                       activeTypeFilter === 'all' ? 'bg-canvas text-ink shadow-2xs border border-hairline/60' : 'text-slate hover:text-ink'
                     ]"
                   >
@@ -325,7 +342,7 @@ async function handleCreateTransaction() {
                       activeTypeFilter === 'income' ? 'bg-canvas text-emerald shadow-2xs border border-hairline/60' : 'text-slate hover:text-emerald'
                     ]"
                   >
-                    <span>↓ Pemasukan</span>
+                    <span class="whitespace-nowrap">↓ Pemasukan</span>
                   </button>
 
                   <button 
@@ -335,7 +352,7 @@ async function handleCreateTransaction() {
                       activeTypeFilter === 'expense' ? 'bg-canvas text-coral shadow-2xs border border-hairline/60' : 'text-slate hover:text-coral'
                     ]"
                   >
-                    <span>↑ Pengeluaran</span>
+                    <span class="whitespace-nowrap">↑ Pengeluaran</span>
                   </button>
 
                   <button 
@@ -345,14 +362,14 @@ async function handleCreateTransaction() {
                       activeTypeFilter === 'transfer' ? 'bg-canvas text-indigo shadow-2xs border border-hairline/60' : 'text-slate hover:text-indigo'
                     ]"
                   >
-                    <span>⇄ Transfer</span>
+                    <span class="whitespace-nowrap">⇄ Transfer</span>
                   </button>
                 </div>
 
                 <!-- Wallet Select Filter -->
                 <select
                   v-model="activeWalletFilter"
-                  class="px-3 py-1.5 bg-paper text-ink text-xs font-semibold border border-hairline rounded-xl focus:outline-none focus:border-indigo"
+                  class="px-3 py-2.5 sm:py-1.5 bg-paper text-ink text-base sm:text-xs font-semibold border border-hairline rounded-xl focus:outline-none focus:border-indigo max-w-full"
                 >
                   <option :value="null">Semua Dompet</option>
                   <option v-for="w in wallets" :key="w.id" :value="w.id">
@@ -381,7 +398,7 @@ async function handleCreateTransaction() {
               </p>
               <button 
                 @click="openCreateModal('expense')"
-                class="py-2 px-4 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                class="py-2.5 px-4 min-h-12 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs font-semibold rounded-lg transition-all cursor-pointer inline-flex items-center"
               >
                 + Catat Transaksi Baru
               </button>
@@ -392,7 +409,7 @@ async function handleCreateTransaction() {
               <div 
                 v-for="trx in displayedTransactions" 
                 :key="trx.id"
-                class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-paper/40 px-3 rounded-xl transition-colors"
+                class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-paper/40 px-3 rounded-xl transition-colors min-w-0"
               >
                 <div class="flex items-center gap-3.5 min-w-0">
                   <!-- Icon Badge Type -->
@@ -406,14 +423,14 @@ async function handleCreateTransaction() {
                     {{ trx.type === 'income' ? '↓' : trx.type === 'expense' ? '↑' : '⇄' }}
                   </div>
 
-                  <div class="truncate">
+                  <div class="min-w-0">
                     <div class="flex items-center gap-2 mb-0.5">
-                      <p class="text-sm font-semibold text-ink truncate">
+                      <p class="text-sm font-semibold text-ink break-words">
                         {{ trx.description || (trx.type === 'income' ? 'Pemasukan Kas' : trx.type === 'expense' ? 'Pengeluaran Kas' : 'Transfer Antar Dompet') }}
                       </p>
                       <span 
                         :class="[
-                          'text-[10px] font-semibold font-mono uppercase px-2 py-0.5 rounded-full shrink-0',
+                          'text-[11px] font-semibold font-mono uppercase px-2 py-0.5 rounded-full shrink-0',
                           trx.type === 'income' ? 'bg-emerald/10 text-emerald' : 
                           trx.type === 'expense' ? 'bg-coral/10 text-coral' : 'bg-indigo/10 text-indigo'
                         ]"
@@ -422,7 +439,7 @@ async function handleCreateTransaction() {
                       </span>
                     </div>
 
-                    <p class="text-xs text-slate font-mono truncate">
+                    <p class="text-xs text-slate font-mono break-words">
                       <span class="font-semibold text-ink">{{ getWalletName(trx.wallet_id) }}</span> · {{ trx.reference_code }} · {{ formatDate(trx.created_at) }}
                     </p>
                   </div>
@@ -438,7 +455,7 @@ async function handleCreateTransaction() {
                   >
                     {{ trx.type === 'income' ? '+' : trx.type === 'expense' ? '-' : '' }}{{ formatRupiah(trx.total_amount) }}
                   </div>
-                  <span class="text-[11px] text-slate font-mono">Dihitung otomatis oleh DB trigger</span>
+                  <span class="text-[12px] text-slate font-mono">Dihitung otomatis oleh DB trigger</span>
                 </div>
               </div>
             </div>
@@ -451,13 +468,13 @@ async function handleCreateTransaction() {
     <!-- MODAL FORM: CREATE TRANSACTION INTERACTIVE BUILDER -->
     <div 
       v-if="showCreateModal" 
-      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="transaction-modal-title"
       @click.self="showCreateModal = false"
     >
-      <div class="bg-canvas w-full max-w-2xl rounded-[16px] border border-hairline shadow-2xl flex flex-col max-h-[90vh] my-auto overflow-hidden">
+      <div class="bg-canvas w-full max-w-2xl rounded-[16px] border border-hairline shadow-2xl flex flex-col h-[calc(100dvh-1rem)] sm:h-auto max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] my-auto overflow-hidden">
         
         <!-- Modal Header (Fixed Top) -->
         <div class="px-6 py-4 sm:px-8 sm:py-5 border-b border-hairline flex items-center justify-between shrink-0 bg-canvas">
@@ -465,7 +482,7 @@ async function handleCreateTransaction() {
             <h3 id="transaction-modal-title" class="font-display text-lg sm:text-xl font-semibold text-ink">Catat Transaksi Baru</h3>
             <p class="text-xs text-slate">Hubungkan dompet, kategori, & pelunasan hutang.</p>
           </div>
-          <button @click="showCreateModal = false" type="button" aria-label="Tutup form transaksi" class="text-slate hover:text-ink p-1.5 rounded-lg hover:bg-paper transition-colors cursor-pointer">✕</button>
+          <button @click="showCreateModal = false" type="button" aria-label="Tutup form transaksi" class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-ink rounded-lg hover:bg-paper transition-colors cursor-pointer">✕</button>
         </div>
 
         <!-- Modal Form Container -->
@@ -484,44 +501,44 @@ async function handleCreateTransaction() {
                   type="button"
                   @click="transactionForm.type = 'expense'"
                   :class="[
-                    'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
+                    'min-h-11 px-3 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
                     transactionForm.type === 'expense' ? 'bg-canvas text-coral shadow-2xs border border-coral/30' : 'text-slate hover:text-ink'
                   ]"
                 >
-                  <span>↑ Pengeluaran</span>
+                  <span class="whitespace-nowrap">↑ Pengeluaran</span>
                 </button>
 
                 <button 
                   type="button"
                   @click="transactionForm.type = 'income'"
                   :class="[
-                    'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
+                    'min-h-11 px-3 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
                     transactionForm.type === 'income' ? 'bg-canvas text-emerald shadow-2xs border border-emerald/30' : 'text-slate hover:text-ink'
                   ]"
                 >
-                  <span>↓ Pemasukan</span>
+                  <span class="whitespace-nowrap">↓ Pemasukan</span>
                 </button>
 
                 <button 
                   type="button"
                   @click="transactionForm.type = 'transfer'"
                   :class="[
-                    'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
+                    'min-h-11 px-3 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
                     transactionForm.type === 'transfer' ? 'bg-canvas text-indigo shadow-2xs border border-indigo/30' : 'text-slate hover:text-ink'
                   ]"
                 >
-                  <span>⇄ Transfer</span>
+                  <span class="whitespace-nowrap">⇄ Transfer</span>
                 </button>
 
                 <button 
                   type="button"
                   @click="transactionForm.type = 'expense'; transactionForm.selected_debt_id = debts[0]?.id || ''"
                   :class="[
-                    'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
+                    'min-h-11 px-3 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
                     (transactionForm.type === 'expense' && !!transactionForm.selected_debt_id) ? 'bg-canvas text-indigo shadow-2xs border border-indigo/30' : 'text-slate hover:text-ink'
                   ]"
                 >
-                  <span>📜 Split Bill</span>
+                  <span class="whitespace-nowrap">📜 Split Bill</span>
                 </button>
               </div>
             </div>
@@ -538,7 +555,7 @@ async function handleCreateTransaction() {
                   id="form-wallet"
                   v-model="transactionForm.wallet_id"
                   :disabled="actionLoading"
-                  class="w-full px-4 py-2.5 bg-canvas text-ink text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+                  class="w-full px-4 py-2.5 bg-canvas text-ink text-base sm:text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
                 >
                   <option v-for="w in wallets" :key="w.id" :value="w.id">
                     {{ w.name }} (Saldo: {{ formatRupiah(w.balance) }})
@@ -555,7 +572,7 @@ async function handleCreateTransaction() {
                   id="form-to-wallet"
                   v-model="transactionForm.to_wallet_id"
                   :disabled="actionLoading"
-                  class="w-full px-4 py-2.5 bg-canvas text-ink text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+                  class="w-full px-4 py-2.5 bg-canvas text-ink text-base sm:text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
                 >
                   <option v-for="w in wallets" :key="w.id" :value="w.id">
                     {{ w.name }} (Saldo: {{ formatRupiah(w.balance) }})
@@ -563,26 +580,29 @@ async function handleCreateTransaction() {
                 </select>
               </div>
 
-              <!-- Category Selector (for Income & Expense) -->
-              <div v-else>
-                <label for="form-category" class="block font-body text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
-                  Kategori Transaksi (Opsional)
+              <!-- Transfer Category Selector (for Transfer ONLY) -->
+              <div v-if="transactionForm.type === 'transfer'">
+                <label for="form-transfer-category" class="block font-body text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
+                  Kategori Transfer (Wajib)
                 </label>
                 <select 
-                  id="form-category"
-                  v-model="transactionForm.category_id"
+                  id="form-transfer-category"
+                  v-model="transactionForm.transfer_category_id"
                   :disabled="actionLoading"
-                  class="w-full px-4 py-2.5 bg-canvas text-ink text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+                  class="w-full px-4 py-2.5 bg-canvas text-ink text-base sm:text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
                 >
-                  <option value="">-- Tanpa Kategori --</option>
+                  <option value="">-- Pilih Kategori Transfer --</option>
                   <option 
-                    v-for="cat in (transactionForm.type === 'income' ? incomeCategories : expenseCategories)" 
+                    v-for="cat in transferCategories" 
                     :key="cat.id" 
                     :value="cat.id"
                   >
-                    {{ cat.name }} ({{ cat.type }})
+                    {{ cat.name }}
                   </option>
                 </select>
+                <p v-if="!transferCategories.length" class="mt-1 text-[11px] text-coral font-body">
+                  Belum ada kategori transfer. Buat di halaman Kategori (tipe: Transfer).
+                </p>
               </div>
             </div>
 
@@ -592,14 +612,14 @@ async function handleCreateTransaction() {
                 <label for="form-debt" class="font-body text-xs font-semibold text-ink uppercase tracking-wider">
                   Tautkan Pelunasan Hutang / Split Bill (Opsional)
                 </label>
-                <span class="text-[11px] text-indigo font-mono">DB Trigger Auto-Pay</span>
+                <span class="text-[12px] text-indigo font-mono">DB Trigger Auto-Pay</span>
               </div>
 
               <select 
                 id="form-debt"
                 v-model="transactionForm.selected_debt_id"
                 :disabled="actionLoading"
-                class="w-full px-3.5 py-2 bg-canvas text-ink text-xs font-body border border-hairline rounded-lg focus:outline-none focus:border-indigo"
+                class="w-full px-3.5 py-2 bg-canvas text-ink text-base sm:text-xs font-body border border-hairline rounded-lg focus:outline-none focus:border-indigo"
               >
                 <option value="">-- Tidak Ada Pelunasan Hutang --</option>
                 <option v-for="d in debts" :key="d.id" :value="d.id">
@@ -622,7 +642,7 @@ async function handleCreateTransaction() {
                 type="text"
                 placeholder="Contoh: Gaji bulan ini, Makan siang bareng Budi, Topup e-wallet"
                 :disabled="actionLoading"
-                class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+                class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
               />
             </div>
 
@@ -638,7 +658,7 @@ async function handleCreateTransaction() {
                 min="1"
                 placeholder="0"
                 :disabled="actionLoading"
-                class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-mono border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+                class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-mono border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
               />
             </div>
 
@@ -672,8 +692,26 @@ async function handleCreateTransaction() {
                       type="text"
                       :placeholder="`Item ${index + 1} (Contoh: Nasi Goreng, Jam Lembur)`"
                       :disabled="actionLoading"
-                      class="w-full px-3 py-2 bg-canvas text-ink placeholder:text-silver text-xs font-body border border-hairline rounded-lg focus:outline-none focus:border-indigo"
+                      class="w-full px-3 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-xs font-body border border-hairline rounded-lg focus:outline-none focus:border-indigo"
                     />
+                  </div>
+
+                  <!-- Item Category (wajib, kategori per item) -->
+                  <div class="w-full sm:w-40">
+                    <select
+                      v-model="item.category_id"
+                      :disabled="actionLoading"
+                      class="w-full px-2.5 py-2.5 bg-canvas text-ink text-base sm:text-xs font-body border border-hairline rounded-lg focus:outline-none focus:border-indigo"
+                    >
+                      <option value="">-- Pilih Kategori --</option>
+                      <option 
+                        v-for="cat in itemCategoryOptions" 
+                        :key="cat.id" 
+                        :value="cat.id"
+                      >
+                        {{ cat.name }}
+                      </option>
+                    </select>
                   </div>
 
                   <!-- Qty & Price -->
@@ -685,7 +723,7 @@ async function handleCreateTransaction() {
                         min="1"
                         placeholder="Qty"
                         :disabled="actionLoading"
-                        class="w-full px-2.5 py-2 bg-canvas text-ink text-xs font-mono border border-hairline rounded-lg focus:outline-none focus:border-indigo"
+                        class="w-full px-2.5 py-2.5 bg-canvas text-ink text-base sm:text-xs font-mono border border-hairline rounded-lg focus:outline-none focus:border-indigo"
                       />
                     </div>
 
@@ -696,7 +734,7 @@ async function handleCreateTransaction() {
                         min="0"
                         placeholder="Harga"
                         :disabled="actionLoading"
-                        class="w-full px-2.5 py-2 bg-canvas text-ink text-xs font-mono border border-hairline rounded-lg focus:outline-none focus:border-indigo"
+                        class="w-full px-2.5 py-2.5 bg-canvas text-ink text-base sm:text-xs font-mono border border-hairline rounded-lg focus:outline-none focus:border-indigo"
                       />
                     </div>
 
@@ -705,7 +743,7 @@ async function handleCreateTransaction() {
                       v-if="formItems.length > 1"
                       type="button"
                       @click="removeItemRow(index)"
-                      class="p-1.5 text-slate hover:text-coral transition-colors shrink-0 cursor-pointer"
+                      class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-coral transition-colors shrink-0 cursor-pointer"
                       title="Hapus Item"
                     >
                       ✕
@@ -737,14 +775,14 @@ async function handleCreateTransaction() {
               type="button" 
               @click="showCreateModal = false"
               :disabled="actionLoading"
-              class="py-2.5 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+              class="min-h-11 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center"
             >
               Batal
             </button>
             <button 
               type="submit" 
               :disabled="actionLoading"
-              class="py-2.5 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+              class="min-h-11 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center"
             >
               {{ actionLoading ? 'Mencatat...' : 'Simpan Transaksi' }}
             </button>

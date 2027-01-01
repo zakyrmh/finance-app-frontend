@@ -148,7 +148,7 @@ async function handleRegister() {
         >
         <NuxtLink
           to="/login"
-          class="font-body text-sm font-semibold text-indigo hover:text-indigo/80 underline decoration-indigo/30 hover:decoration-indigo underline-offset-4 transition-all"
+          class="font-body text-sm font-semibold text-indigo hover:text-indigo/80 underline decoration-indigo/30 hover:decoration-indigo underline-offset-4 transition-all inline-flex items-center min-h-11 px-1"
         >
           Masuk
         </NuxtLink>
@@ -274,7 +274,7 @@ async function handleRegister() {
                     autocomplete="name"
                     :disabled="loading"
                     :class="[
-                      'w-full pl-11 pr-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-body border rounded-inputs transition-all duration-200 focus:outline-none',
+                      'w-full pl-11 pr-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-body border rounded-inputs transition-all duration-200 focus:outline-none',
                       fieldErrors.name
                         ? 'border-coral focus:border-coral focus:ring-1 focus:ring-coral'
                         : 'border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo',
@@ -323,7 +323,7 @@ async function handleRegister() {
                     autocomplete="email"
                     :disabled="loading"
                     :class="[
-                      'w-full pl-11 pr-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-body border rounded-inputs transition-all duration-200 focus:outline-none',
+                      'w-full pl-11 pr-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-body border rounded-inputs transition-all duration-200 focus:outline-none',
                       fieldErrors.email
                         ? 'border-coral focus:border-coral focus:ring-1 focus:ring-coral'
                         : 'border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo',
@@ -372,7 +372,7 @@ async function handleRegister() {
                     autocomplete="new-password"
                     :disabled="loading"
                     :class="[
-                      'w-full pl-11 pr-11 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-body border rounded-inputs transition-all duration-200 focus:outline-none',
+                      'w-full pl-11 pr-11 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-body border rounded-inputs transition-all duration-200 focus:outline-none',
                       fieldErrors.password
                         ? 'border-coral focus:border-coral focus:ring-1 focus:ring-coral'
                         : 'border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo',
@@ -381,7 +381,7 @@ async function handleRegister() {
                   <button
                     type="button"
                     @click="showPassword = !showPassword"
-                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-silver hover:text-ink transition-colors"
+                    class="absolute inset-y-0 right-0 px-3 flex items-center text-silver hover:text-ink transition-colors"
                     tabindex="-1"
                     aria-label="Toggle password visibility"
                   >
@@ -463,7 +463,7 @@ async function handleRegister() {
                     autocomplete="new-password"
                     :disabled="loading"
                     :class="[
-                      'w-full pl-11 pr-11 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-body border rounded-inputs transition-all duration-200 focus:outline-none',
+                      'w-full pl-11 pr-11 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-body border rounded-inputs transition-all duration-200 focus:outline-none',
                       fieldErrors.confirmPassword
                         ? 'border-coral focus:border-coral focus:ring-1 focus:ring-coral'
                         : 'border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo',
@@ -472,7 +472,7 @@ async function handleRegister() {
                   <button
                     type="button"
                     @click="showConfirmPassword = !showConfirmPassword"
-                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-silver hover:text-ink transition-colors"
+                    class="absolute inset-y-0 right-0 px-3 flex items-center text-silver hover:text-ink transition-colors"
                     tabindex="-1"
                     aria-label="Toggle confirm password visibility"
                   >
@@ -532,7 +532,7 @@ async function handleRegister() {
               <button
                 type="submit"
                 :disabled="loading"
-                class="w-full py-3 px-4 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all duration-200 flex items-center justify-center gap-2.5 disabled:opacity-75 disabled:cursor-not-allowed group cursor-pointer shadow-sm mt-2"
+                class="w-full min-h-12 py-3 px-4 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all duration-200 flex items-center justify-center gap-2.5 disabled:opacity-75 disabled:cursor-not-allowed group cursor-pointer shadow-sm mt-2"
               >
                 <template v-if="loading">
                   <svg
@@ -767,12 +767,12 @@ async function handleRegister() {
       class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 border-t border-hairline text-xs text-slate flex flex-col sm:flex-row justify-between items-center gap-3"
     >
       <p>&copy; 2026 Waletify Finance. Hak cipta dilindungi.</p>
-      <div class="flex items-center gap-6">
-        <a href="#" class="hover:text-ink transition-colors">Privasi</a>
-        <a href="#" class="hover:text-ink transition-colors"
+      <div class="flex items-center gap-4 sm:gap-6">
+        <a href="#" class="hover:text-ink transition-colors inline-flex items-center min-h-11">Privasi</a>
+        <a href="#" class="hover:text-ink transition-colors inline-flex items-center min-h-11"
           >Syarat & Ketentuan</a
         >
-        <a href="#" class="hover:text-ink transition-colors">Bantuan</a>
+        <a href="#" class="hover:text-ink transition-colors inline-flex items-center min-h-11">Bantuan</a>
       </div>
     </footer>
   </div>

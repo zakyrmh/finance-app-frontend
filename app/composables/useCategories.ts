@@ -14,6 +14,10 @@ export function useCategories() {
     return categories.value.filter(c => c.type === 'expense')
   })
 
+  const transferCategories = computed(() => {
+    return categories.value.filter(c => c.type === 'transfer')
+  })
+
   async function fetchCategories() {
     loading.value = true
     error.value = null
@@ -84,6 +88,7 @@ export function useCategories() {
     error,
     incomeCategories,
     expenseCategories,
+    transferCategories,
     fetchCategories,
     createCategory,
     updateCategory,

@@ -68,6 +68,7 @@ finance-app-frontend/
 ├── public/                # Static public assets (favicon, robots.txt)
 ├── tests/                 # Vitest test files
 ├── .env                   # Environment variables (local)
+├── .env.example           # Contoh environment variables (di-commit)
 ├── nuxt.config.ts         # Nuxt configuration
 ├── package.json           # Project scripts & dependencies
 ├── tsconfig.json          # TypeScript compiler configuration
@@ -98,13 +99,50 @@ pnpm install
 
 ### 3. Setup Environment Variables
 
-Create a `.env` file in the root directory (or copy from `.env.example` if available):
+Salin contoh konfigurasi ke `.env`:
 
-```env
-NUXT_PUBLIC_API_BASE='/api/v1'
+```bash
+cp .env.example .env
 ```
 
-### 4. Run Development Server
+Isi `.env.example`:
+
+```env
+# Base URL API backend; fallback default '/api/v1'
+# - Mode development via proxy Nuxt: '/api/v1' (lihat nuxt.config.ts routeRules)
+# - Mode langsung / produksi tanpa proxy: 'http://localhost:8080/api/v1'
+NUXT_PUBLIC_API_BASE=/api/v1
+```
+
+> Nilai ini dibaca oleh `runtimeConfig.public.apiBase` di `nuxt.config.ts` dan dipakai `useApi()` sebagai `baseURL`. Jangan hardcode URL backend di halaman/composable.
+
+### 4. Hubungkan ke Backend
+
+Frontend butuh backend berjalan di `http://localhost:8080`. Di repo ini ada dua mode koneksi:
+
+**A. Development via proxy Nuxt (default, disarankan)**
+`nuxt.config.ts` punya `routeRules` yang mem-proxy `/api/v1/**` ke `http://127.0.0.1:8080/api/v1/**`. Cukup set `NUXT_PUBLIC_API_BASE=/api/v1`, browser memanggil origin frontend lalu Nuxt meneruskan ke backend. Cookie auth HttpOnly (`token`) jadi *same-origin*, tidak terkena CORS.
+
+**B. Langsung ke backend / produksi tanpa proxy**
+Set `NUXT_PUBLIC_API_BASE=http://localhost:8080/api/v1`. Backend harus mengizinkan origin frontend lewat `ALLOWED_ORIGINS` di `finance-app-backend/.env`, contoh `ALLOWED_ORIGINS=http://localhost:3000`. Koneksi memakai `credentials: 'include'` sehingga origin tidak boleh `*` dan cookie `SameSite=Lax` hanya terkirim bila frontend & backend satu *site* (domain yang sama, beda port di `localhost` masih oke).
+
+**Urutan menjalankan end-to-end:**
+
+1. Setup database + `.env` backend, lalu:
+   ```bash
+   cd finance-app-backend
+   go run main.go        # aktif di http://localhost:8080
+   ```
+2. Cek backend: `curl http://localhost:8080/api/v1/health`
+3. Setup `.env` frontend, lalu:
+   ```bash
+   cd finance-app-frontend
+   pnpm install
+   pnpm dev              # aktif di http://localhost:3000
+   ```
+4. Buka `http://localhost:3000`, daftar/login; request API otomatis mengarah ke backend.
+
+### 5. Run Development Server
 
 ```bash
 pnpm dev

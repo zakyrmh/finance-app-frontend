@@ -194,12 +194,12 @@ function toggleWalletFilter(walletId: string) {
     <template #header-action>
       <button 
         @click="openCreateModal"
-        class="py-2 px-3.5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs sm:text-sm font-semibold rounded-buttons transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+        class="py-2 px-3 sm:px-3.5 min-h-11 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs sm:text-sm font-semibold rounded-buttons transition-all shadow-xs flex items-center gap-1.5 sm:gap-2 cursor-pointer"
       >
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        <span>Buat Rekening</span>
+        <span class="whitespace-nowrap">Buat<span class="hidden sm:inline"> Rekening</span></span>
       </button>
     </template>
 
@@ -257,13 +257,13 @@ function toggleWalletFilter(walletId: string) {
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
               </svg>
             </div>
-            <h4 class="font-display text-lg font-semibold text-ink mb-1">Belum Ada Dompet</h4>
+            <h4 class="font-display text-lg font-semibold text-ink break-words mb-1">Belum Ada Dompet</h4>
             <p class="text-slate text-sm max-w-sm mb-5 leading-relaxed">
               Anda belum memiliki dompet atau rekening tercatat. Buat dompet pertama Anda sekarang.
             </p>
             <button 
               @click="openCreateModal"
-              class="py-2.5 px-4 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all cursor-pointer"
+              class="min-h-12 py-2.5 px-4 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs font-semibold rounded-lg transition-all cursor-pointer inline-flex items-center"
             >
               + Buat Dompet Pertama
             </button>
@@ -288,7 +288,7 @@ function toggleWalletFilter(walletId: string) {
                     <div class="w-8 h-8 rounded-lg bg-indigo/10 text-indigo flex items-center justify-center font-display text-sm font-semibold shrink-0">
                       👛
                     </div>
-                    <h4 class="font-display text-base font-semibold text-ink tracking-tight truncate max-w-[150px]" :title="wallet.name">
+                    <h4 class="font-display text-base font-semibold text-ink tracking-tight break-words max-w-[150px]" :title="wallet.name">
                       {{ wallet.name }}
                     </h4>
                   </div>
@@ -318,13 +318,13 @@ function toggleWalletFilter(walletId: string) {
 
               <!-- Card Bottom Footer Actions -->
               <div class="pt-4 border-t border-hairline flex items-center justify-between text-xs">
-                <span class="text-slate font-mono text-[11px]">Dibuat: {{ formatDate(wallet.created_at) }}</span>
+                <span class="text-slate font-mono text-[12px]">Dibuat: {{ formatDate(wallet.created_at) }}</span>
 
                 <div class="flex items-center gap-2">
                   <!-- Edit Name Button -->
                   <button 
                     @click="openEditModal(wallet)"
-                    class="p-1.5 text-slate hover:text-indigo rounded-md hover:bg-paper transition-colors cursor-pointer"
+                    class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-indigo rounded-md hover:bg-paper transition-colors cursor-pointer"
                     title="Ubah nama dompet"
                   >
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -335,7 +335,7 @@ function toggleWalletFilter(walletId: string) {
                   <!-- Delete Wallet Button -->
                   <button 
                     @click="openDeleteModal(wallet)"
-                    class="p-1.5 text-slate hover:text-coral rounded-md hover:bg-coral/10 transition-colors cursor-pointer"
+                    class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-coral rounded-md hover:bg-coral/10 transition-colors cursor-pointer"
                     title="Hapus dompet"
                   >
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -386,7 +386,7 @@ function toggleWalletFilter(walletId: string) {
           </div>
 
           <!-- Transaction List Table -->
-          <div v-else class="divide-y divide-hairline">
+          <div v-else class="divide-y divide-hairline min-w-0">
             <div 
               v-for="trx in filteredTransactions" 
               :key="trx.id"
@@ -404,11 +404,11 @@ function toggleWalletFilter(walletId: string) {
                   {{ trx.type === 'income' ? '↓' : trx.type === 'expense' ? '↑' : '⇄' }}
                 </div>
 
-                <div class="truncate">
-                  <p class="text-sm font-semibold text-ink truncate">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-ink break-words">
                     {{ trx.description || (trx.type === 'income' ? 'Pemasukan Kas' : trx.type === 'expense' ? 'Pengeluaran Kas' : 'Transfer Antar Dompet') }}
                   </p>
-                  <p class="text-xs text-slate font-mono truncate">
+                  <p class="text-xs text-slate font-mono break-words">
                     {{ trx.reference_code }} · {{ formatDate(trx.created_at) }}
                   </p>
                 </div>
@@ -424,7 +424,7 @@ function toggleWalletFilter(walletId: string) {
                 >
                   {{ trx.type === 'income' ? '+' : trx.type === 'expense' ? '-' : '' }}{{ formatRupiah(trx.total_amount) }}
                 </span>
-                <span class="block text-[11px] text-slate font-mono uppercase">{{ trx.type }}</span>
+                <span class="block text-[12px] text-slate font-mono uppercase">{{ trx.type }}</span>
               </div>
             </div>
           </div>
@@ -435,19 +435,19 @@ function toggleWalletFilter(walletId: string) {
     <!-- MODAL 1: CREATE WALLET -->
     <div 
       v-if="showCreateModal" 
-      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-wallet-modal-title"
       @click.self="showCreateModal = false"
     >
-      <div class="bg-canvas w-full max-w-md rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6">
+      <div class="bg-canvas w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6 my-auto">
         <div class="flex items-center justify-between border-b border-hairline pb-4">
           <div>
             <h3 id="create-wallet-modal-title" class="font-display text-lg font-semibold text-ink">Buat Dompet Baru</h3>
             <p class="text-xs text-slate">Tambahkan akun rekening, kas, atau e-wallet baru.</p>
           </div>
-          <button @click="showCreateModal = false" type="button" aria-label="Tutup form buat dompet" class="text-slate hover:text-ink p-1 cursor-pointer">✕</button>
+          <button @click="showCreateModal = false" type="button" aria-label="Tutup form buat dompet" class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-ink cursor-pointer">✕</button>
         </div>
 
         <form @submit.prevent="handleCreateWallet" class="space-y-4">
@@ -461,7 +461,7 @@ function toggleWalletFilter(walletId: string) {
               type="text"
               placeholder="Contoh: BCA Utama, Kas Harian, GoPay"
               :disabled="actionLoading"
-              class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+              class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
             />
             <p v-if="createFormError" class="mt-1 text-xs text-coral font-body">
               {{ createFormError }}
@@ -484,14 +484,14 @@ function toggleWalletFilter(walletId: string) {
               type="button" 
               @click="showCreateModal = false"
               :disabled="actionLoading"
-              class="py-2.5 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+              class="min-h-11 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center"
             >
               Batal
             </button>
             <button 
               type="submit" 
               :disabled="actionLoading"
-              class="py-2.5 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+              class="min-h-11 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center"
             >
               {{ actionLoading ? 'Menyimpan...' : 'Simpan Dompet' }}
             </button>
@@ -503,19 +503,19 @@ function toggleWalletFilter(walletId: string) {
     <!-- MODAL 2: EDIT WALLET NAME -->
     <div 
       v-if="showEditModal" 
-      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-wallet-modal-title"
       @click.self="showEditModal = false"
     >
-      <div class="bg-canvas w-full max-w-md rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6">
+      <div class="bg-canvas w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6 my-auto">
         <div class="flex items-center justify-between border-b border-hairline pb-4">
           <div>
             <h3 id="edit-wallet-modal-title" class="font-display text-lg font-semibold text-ink">Edit Nama Dompet</h3>
             <p class="text-xs text-slate">Ubah nama identitas dompet Anda.</p>
           </div>
-          <button @click="showEditModal = false" type="button" aria-label="Tutup form edit dompet" class="text-slate hover:text-ink p-1 cursor-pointer">✕</button>
+          <button @click="showEditModal = false" type="button" aria-label="Tutup form edit dompet" class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-ink cursor-pointer">✕</button>
         </div>
 
         <form @submit.prevent="handleEditWallet" class="space-y-4">
@@ -529,7 +529,7 @@ function toggleWalletFilter(walletId: string) {
               type="text"
               placeholder="Masukkan nama dompet baru"
               :disabled="actionLoading"
-              class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+              class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
             />
             <p v-if="editFormError" class="mt-1 text-xs text-coral font-body">
               {{ editFormError }}
@@ -557,14 +557,14 @@ function toggleWalletFilter(walletId: string) {
               type="button" 
               @click="showEditModal = false"
               :disabled="actionLoading"
-              class="py-2.5 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+              class="min-h-11 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center"
             >
               Batal
             </button>
             <button 
               type="submit" 
               :disabled="actionLoading"
-              class="py-2.5 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+              class="min-h-11 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center"
             >
               {{ actionLoading ? 'Memperbarui...' : 'Simpan Perubahan' }}
             </button>
@@ -576,13 +576,13 @@ function toggleWalletFilter(walletId: string) {
     <!-- MODAL 3: DELETE CONFIRMATION & 409 HANDLING -->
     <div 
       v-if="showDeleteModal" 
-      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-wallet-modal-title"
       @click.self="showDeleteModal = false"
     >
-      <div class="bg-canvas w-full max-w-md rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6">
+      <div class="bg-canvas w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6 my-auto">
         <div class="flex items-center justify-between border-b border-hairline pb-4">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-lg bg-coral/10 text-coral flex items-center justify-center font-bold">
@@ -593,7 +593,7 @@ function toggleWalletFilter(walletId: string) {
               <p class="text-xs text-slate">Konfirmasi penghapusan dompet/rekening.</p>
             </div>
           </div>
-          <button @click="showDeleteModal = false" type="button" aria-label="Tutup konfirmasi hapus" class="text-slate hover:text-ink p-1 cursor-pointer">✕</button>
+          <button @click="showDeleteModal = false" type="button" aria-label="Tutup konfirmasi hapus" class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-ink cursor-pointer">✕</button>
         </div>
 
         <!-- Delete Error Alert (409 Conflict) -->
@@ -619,7 +619,7 @@ function toggleWalletFilter(walletId: string) {
             type="button" 
             @click="showDeleteModal = false"
             :disabled="actionLoading"
-            class="py-2.5 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+            class="min-h-11 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center"
           >
             {{ deleteErrorMessage ? 'Tutup' : 'Batal' }}
           </button>
@@ -628,7 +628,7 @@ function toggleWalletFilter(walletId: string) {
             type="button" 
             @click="handleDeleteWallet"
             :disabled="actionLoading"
-            class="py-2.5 px-5 bg-coral hover:bg-coral/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+            class="min-h-11 px-5 bg-coral hover:bg-coral/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center"
           >
             {{ actionLoading ? 'Menghapus...' : 'Ya, Hapus Dompet' }}
           </button>

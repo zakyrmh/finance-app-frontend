@@ -67,12 +67,12 @@ const activeDebts = computed(() => {
     <template #header-action>
       <NuxtLink 
         to="/transactions" 
-        class="py-2 px-3.5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs sm:text-sm font-semibold rounded-buttons transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+        class="py-2 px-3.5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs sm:text-sm font-semibold rounded-buttons transition-all shadow-xs flex items-center gap-1.5 sm:gap-2 cursor-pointer min-h-11 sm:min-h-0"
       >
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        <span>+ Catat Transaksi</span>
+        <span class="whitespace-nowrap">Catat<span class="hidden sm:inline"> Transaksi</span></span>
       </NuxtLink>
     </template>
 
@@ -86,23 +86,23 @@ const activeDebts = computed(() => {
               <span class="w-2 h-2 rounded-full bg-emerald"></span>
               <span class="font-body text-xs font-semibold text-slate uppercase tracking-wider">Ikhtisar Real-Time</span>
             </div>
-            <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink tracking-tight">
+            <h2 class="font-display text-xl sm:text-3xl font-semibold text-ink tracking-tight break-words">
               Selamat Datang Kembali, {{ userName }}
             </h2>
             <p class="text-sm text-slate font-body mt-1">
               Pantau arus kas, posisi saldo dompet, dan rekapitulasi pinjaman Anda hari ini.
             </p>
           </div>
-          <div class="flex items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
             <NuxtLink 
               to="/wallets" 
-              class="py-2.5 px-4 bg-paper hover:bg-paper/80 text-ink font-body text-xs font-semibold rounded-buttons transition-colors shadow-2xs"
+              class="py-2.5 px-4 min-h-11 inline-flex items-center bg-paper hover:bg-paper/80 text-ink font-body text-xs font-semibold rounded-buttons transition-colors shadow-2xs"
             >
               Kelola Dompet
             </NuxtLink>
             <NuxtLink 
               to="/debts" 
-              class="py-2.5 px-4 bg-paper hover:bg-paper/80 text-ink font-body text-xs font-semibold rounded-buttons transition-colors shadow-2xs"
+              class="py-2.5 px-4 min-h-11 inline-flex items-center bg-paper hover:bg-paper/80 text-ink font-body text-xs font-semibold rounded-buttons transition-colors shadow-2xs"
             >
               Lihat Hutang
             </NuxtLink>
@@ -123,8 +123,8 @@ const activeDebts = computed(() => {
 
             <!-- Total Balance (Ledger Mono 36px/40px) -->
             <div class="my-2">
-              <div v-if="walletsLoading" class="h-10 bg-paper rounded w-2/3 animate-pulse"></div>
-              <div v-else class="font-mono text-3xl sm:text-4xl font-semibold text-ink tracking-tight">
+              <div v-if="walletsLoading" class="h-9 bg-paper rounded w-2/3 animate-pulse"></div>
+              <div v-else class="font-mono text-2xl sm:text-4xl font-semibold text-ink tracking-tight">
                 {{ formatRupiah(totalBalance) }}
               </div>
             </div>
@@ -139,16 +139,16 @@ const activeDebts = computed(() => {
           </div>
 
           <!-- Bottom Micro-breakdown (Income vs Expense) -->
-          <div class="mt-8 pt-6 border-t border-hairline grid grid-cols-2 gap-4">
-            <div>
+          <div class="mt-8 pt-6 border-t border-hairline grid grid-cols-1 min-[380px]:grid-cols-2 gap-4">
+            <div class="min-w-0">
               <span class="text-xs font-semibold text-slate uppercase tracking-wider block mb-1">Total Pemasukan</span>
-              <span class="font-mono text-base sm:text-lg font-semibold text-emerald">
+              <span class="font-mono text-sm sm:text-lg font-semibold text-emerald block">
                 +{{ formatRupiah(totalIncomeAmount) }}
               </span>
             </div>
-            <div>
+            <div class="min-w-0">
               <span class="text-xs font-semibold text-slate uppercase tracking-wider block mb-1">Total Pengeluaran</span>
-              <span class="font-mono text-base sm:text-lg font-semibold text-coral">
+              <span class="font-mono text-sm sm:text-lg font-semibold text-coral block">
                 -{{ formatRupiah(totalExpenseAmount) }}
               </span>
             </div>
@@ -165,7 +165,7 @@ const activeDebts = computed(() => {
             </div>
             <div class="my-1">
               <div v-if="debtsLoading" class="h-8 bg-paper rounded w-1/2 animate-pulse"></div>
-              <div v-else class="font-mono text-2xl font-semibold text-emerald tracking-tight">
+              <div v-else class="font-mono text-xl sm:text-2xl font-semibold text-emerald tracking-tight">
                 {{ formatRupiah(totalReceivableRemaining) }}
               </div>
             </div>
@@ -180,7 +180,7 @@ const activeDebts = computed(() => {
             </div>
             <div class="my-1">
               <div v-if="debtsLoading" class="h-8 bg-paper rounded w-1/2 animate-pulse"></div>
-              <div v-else class="font-mono text-2xl font-semibold text-coral tracking-tight">
+              <div v-else class="font-mono text-xl sm:text-2xl font-semibold text-coral tracking-tight">
                 {{ formatRupiah(totalPayableRemaining) }}
               </div>
             </div>
@@ -297,8 +297,8 @@ const activeDebts = computed(() => {
         
         <!-- Recent Transactions Card (7 Cols) -->
         <div class="lg:col-span-7 bg-canvas p-6 sm:p-8 rounded-cards border border-hairline shadow-xs">
-          <div class="flex items-center justify-between mb-4 pb-3 border-b border-hairline">
-            <div>
+          <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-hairline">
+            <div class="min-w-0">
               <h3 class="font-display text-base font-semibold text-ink tracking-tight">
                 Transaksi Terkini
               </h3>
@@ -306,7 +306,7 @@ const activeDebts = computed(() => {
             </div>
             <NuxtLink 
               to="/transactions" 
-              class="text-xs font-semibold text-indigo hover:text-indigo/80 transition-colors"
+              class="text-xs font-semibold text-indigo hover:text-indigo/80 transition-colors shrink-0 min-h-11 inline-flex items-center px-1 -mx-1"
             >
               Lihat Semua →
             </NuxtLink>
@@ -328,7 +328,7 @@ const activeDebts = computed(() => {
             <div 
               v-for="trx in recentTransactions" 
               :key="trx.id"
-              class="py-3 flex items-center justify-between gap-3 hover:bg-paper/40 px-2 rounded-lg transition-colors"
+              class="py-3 flex items-start sm:items-center justify-between gap-3 hover:bg-paper/40 px-2 rounded-lg transition-colors"
             >
               <div class="flex items-center gap-3 min-w-0">
                 <div 
@@ -340,17 +340,17 @@ const activeDebts = computed(() => {
                 >
                   {{ trx.type === 'income' ? '↓' : trx.type === 'expense' ? '↑' : '⇄' }}
                 </div>
-                <div class="truncate">
-                  <p class="text-xs sm:text-sm font-semibold text-ink truncate">
+                <div class="min-w-0">
+                  <p class="text-xs sm:text-sm font-semibold text-ink break-words">
                     {{ trx.description || (trx.type === 'income' ? 'Pemasukan Kas' : trx.type === 'expense' ? 'Pengeluaran Kas' : 'Transfer') }}
                   </p>
-                  <p class="text-[11px] text-slate font-mono truncate">
+                  <p class="text-[12px] text-slate font-mono break-words">
                     {{ trx.reference_code }} · {{ formatDate(trx.created_at) }}
                   </p>
                 </div>
               </div>
 
-              <div class="text-right shrink-0">
+              <div class="text-right shrink-0 max-w-[45%]">
                 <span 
                   :class="[
                     'font-mono text-xs sm:text-sm font-semibold',
@@ -366,8 +366,8 @@ const activeDebts = computed(() => {
 
         <!-- Active Debts Summary Card (5 Cols) -->
         <div class="lg:col-span-5 bg-canvas p-6 sm:p-8 rounded-cards border border-hairline shadow-xs">
-          <div class="flex items-center justify-between mb-4 pb-3 border-b border-hairline">
-            <div>
+          <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-hairline">
+            <div class="min-w-0">
               <h3 class="font-display text-base font-semibold text-ink tracking-tight">
                 Hutang & Piutang Aktif
               </h3>
@@ -375,7 +375,7 @@ const activeDebts = computed(() => {
             </div>
             <NuxtLink 
               to="/debts" 
-              class="text-xs font-semibold text-indigo hover:text-indigo/80 transition-colors"
+              class="text-xs font-semibold text-indigo hover:text-indigo/80 transition-colors shrink-0 min-h-11 inline-flex items-center px-1 -mx-1"
             >
               Lihat Semua →
             </NuxtLink>
@@ -407,18 +407,18 @@ const activeDebts = computed(() => {
                       debt.type === 'receivable' ? 'bg-emerald' : 'bg-coral'
                     ]"
                   ></span>
-                  <p class="text-xs font-semibold text-ink truncate">{{ debt.counterparty_name }}</p>
+                  <p class="text-xs font-semibold text-ink break-words">{{ debt.counterparty_name }}</p>
                 </div>
-                <p class="text-[10px] text-slate font-mono">
+                <p class="text-[12px] text-slate font-mono break-words">
                   {{ debt.type === 'receivable' ? 'Piutang' : 'Hutang' }} · Bayar: {{ formatRupiah(debt.paid_amount) }}
                 </p>
               </div>
 
-              <div class="text-right shrink-0">
+              <div class="text-right shrink-0 max-w-[45%]">
                 <span class="font-mono text-xs font-semibold text-ink">
                   {{ formatRupiah(Math.max(0, debt.total_amount - debt.paid_amount)) }}
                 </span>
-                <span class="block text-[10px] text-slate font-mono">sisa</span>
+                <span class="block text-[11px] text-slate font-mono">sisa</span>
               </div>
             </div>
           </div>

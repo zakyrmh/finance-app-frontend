@@ -10,7 +10,7 @@ const headerTitle = computed(() => {
 </script>
 
 <template>
-  <div class="h-screen w-screen overflow-hidden bg-cloud text-ink font-body flex selection:bg-indigo selection:text-canvas">
+  <div class="h-dvh w-full overflow-hidden bg-cloud text-ink font-body flex selection:bg-indigo selection:text-canvas">
     <!-- Reusable Sidebar -->
     <AppSidebar 
       :is-open="isMobileMenuOpen" 
@@ -27,14 +27,14 @@ const headerTitle = computed(() => {
       </slot>
 
       <!-- Independent Scrollable Main Container -->
-      <div class="flex-1 overflow-y-auto min-h-0 flex flex-col">
+      <div class="flex-1 overflow-y-auto overflow-x-hidden min-h-0 flex flex-col">
         <!-- Main Slot Content -->
-        <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-8">
+        <main class="flex-1 p-5 sm:p-8 max-w-7xl w-full mx-auto space-y-8">
           <slot />
         </main>
 
         <!-- Reusable Footer -->
-        <footer class="border-t border-hairline px-4 sm:px-8 py-4 text-xs text-slate flex flex-col sm:flex-row justify-between items-center gap-2 bg-canvas mt-auto shrink-0">
+        <footer class="border-t border-hairline px-5 sm:px-8 py-4 text-xs text-slate flex flex-col sm:flex-row justify-between items-center gap-2 bg-canvas mt-auto shrink-0">
           <p>&copy; 2026 Waletify Finance. Hak cipta dilindungi.</p>
           <p class="font-mono text-[11px]">Waletify Personal Finance System</p>
         </footer>

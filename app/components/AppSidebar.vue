@@ -95,7 +95,7 @@ async function handleLogout() {
     <!-- Meridian Sidebar Aside (Fixed 240px width, 24px padding on all sides, Canvas bg, Hairline border) -->
     <aside 
       :class="[
-        'fixed top-0 bottom-0 left-0 z-50 w-[240px] bg-canvas border-r border-hairline flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:z-auto lg:h-full lg:w-[240px] shrink-0 p-6',
+        'fixed top-0 bottom-0 left-0 z-50 w-[86vw] max-w-[300px] bg-canvas border-r border-hairline flex flex-col justify-between transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:z-auto lg:h-full lg:max-w-none lg:w-[240px] shrink-0 p-6',
         isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
       ]"
     >
@@ -119,7 +119,7 @@ async function handleLogout() {
           <button 
             @click="handleClose"
             type="button"
-            class="p-1.5 text-slate hover:text-ink hover:bg-paper rounded-[8px] lg:hidden transition-colors cursor-pointer shrink-0"
+            class="p-2 text-slate hover:text-ink hover:bg-paper rounded-[8px] lg:hidden transition-colors cursor-pointer shrink-0 min-w-11 min-h-11 flex items-center justify-center"
             aria-label="Tutup Navigasi Mobile"
           >
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -131,26 +131,26 @@ async function handleLogout() {
         <!-- Account Switcher / Identity Block (Meridian Spec: Paper card, 24px margin bottom) -->
         <div class="mb-6 bg-paper p-3 rounded-[12px] border border-hairline/60 flex items-center justify-between shadow-2xs">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-7 h-7 rounded-full bg-indigo/10 text-indigo flex items-center justify-center text-xs font-semibold font-display shrink-0">
+            <div class="w-9 h-9 rounded-full bg-indigo/10 text-indigo flex items-center justify-center text-sm font-semibold font-display shrink-0">
               {{ userInitial }}
             </div>
             <div class="truncate">
-              <p class="text-xs font-semibold text-ink truncate leading-tight">{{ userName }}</p>
-              <p class="text-[10px] text-slate font-mono truncate leading-tight mt-0.5">{{ userEmail }}</p>
+              <p class="text-sm font-semibold text-ink truncate leading-tight">{{ userName }}</p>
+              <p class="text-xs text-slate font-mono truncate leading-tight mt-0.5">{{ userEmail }}</p>
             </div>
           </div>
           <span class="w-2 h-2 rounded-full bg-emerald shrink-0" title="Status: Active Session"></span>
         </div>
 
         <!-- Sidebar Navigation List (Meridian Spec: 10px Y / 12px X padding, 4px gap between items) -->
-        <nav class="space-y-1 overflow-y-auto pr-0.5">
+        <nav class="space-y-1.5 overflow-y-auto pr-0.5">
           <NuxtLink 
             v-for="item in navItems"
             :key="item.path"
             :to="item.path" 
             @click="handleClose"
             :class="[
-              'flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-xs transition-all duration-200 font-body',
+              'flex items-center gap-3 px-3 py-3 min-h-[48px] rounded-[8px] text-sm transition-all duration-200 font-body',
               isActive(item.path)
                 ? 'font-semibold bg-paper text-indigo shadow-2xs border border-hairline/40'
                 : 'font-medium text-slate hover:text-ink hover:bg-paper/50'
@@ -175,7 +175,7 @@ async function handleLogout() {
           @click="handleLogout"
           :disabled="isLoggingOut"
           type="button"
-          class="w-full py-2.5 px-3 rounded-[8px] text-xs font-semibold text-coral hover:bg-coral/10 border border-transparent hover:border-coral/20 flex items-center justify-between transition-all duration-200 disabled:opacity-50 cursor-pointer"
+          class="w-full min-h-[48px] py-2.5 px-3 rounded-[8px] text-sm font-semibold text-coral hover:bg-coral/10 border border-transparent hover:border-coral/20 flex items-center justify-between transition-all duration-200 disabled:opacity-50 cursor-pointer"
         >
           <span class="flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

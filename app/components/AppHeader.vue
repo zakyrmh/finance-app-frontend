@@ -38,7 +38,7 @@ async function handleLogout() {
       <button 
         @click="emit('toggleMobile')"
         type="button"
-        class="p-2 text-slate hover:text-ink hover:bg-paper rounded-[8px] lg:hidden transition-colors cursor-pointer flex items-center justify-center shrink-0 border border-hairline/60"
+        class="p-2 text-slate hover:text-ink hover:bg-paper rounded-[8px] lg:hidden transition-colors cursor-pointer flex items-center justify-center shrink-0 border border-hairline/60 min-w-11 min-h-11"
         aria-label="Buka Navigasi Mobile"
       >
         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -47,7 +47,7 @@ async function handleLogout() {
       </button>
 
       <div class="truncate">
-        <h1 class="font-display text-lg sm:text-2xl font-medium text-ink tracking-tight truncate">
+        <h1 class="font-display text-base sm:text-2xl font-medium text-ink tracking-tight truncate">
           {{ title }}
         </h1>
         <p class="text-xs text-slate font-body hidden sm:block">Waletify Personal Finance System</p>
@@ -55,8 +55,8 @@ async function handleLogout() {
     </div>
 
     <!-- Header Right Actions & Session Group -->
-    <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-      
+    <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+
       <!-- Custom Page Action Slot (e.g. Primary Indigo CTA Button) -->
       <slot />
 
@@ -79,7 +79,7 @@ async function handleLogout() {
           @click="handleLogout"
           :disabled="isLoggingOut"
           type="button"
-          class="hidden sm:inline-flex text-xs font-semibold text-slate hover:text-coral transition-colors cursor-pointer font-body"
+          class="hidden sm:inline-flex text-xs font-semibold text-slate hover:text-coral transition-colors cursor-pointer font-body min-h-11 px-2 -my-2"
           title="Logout dari akun"
         >
           {{ isLoggingOut ? 'Keluar...' : 'Logout' }}

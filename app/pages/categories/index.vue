@@ -19,13 +19,20 @@ const {
   loading: categoriesLoading, 
   incomeCategories, 
   expenseCategories, 
+  transferCategories,
   fetchCategories, 
   createCategory, 
   updateCategory, 
   deleteCategory 
 } = useCategories()
 
-const activeTab = ref<'all' | 'income' | 'expense'>('all')
+const activeTab = ref<'all' | 'income' | 'expense' | 'transfer'>('all')
+
+const categoryTypeMeta: Record<CategoryType, { label: string; icon: string; badgeClass: string; textClass: string }> = {
+  income: { label: 'Pemasukan', icon: '↓', badgeClass: 'bg-emerald/10 text-emerald', textClass: 'text-emerald' },
+  expense: { label: 'Pengeluaran', icon: '↑', badgeClass: 'bg-coral/10 text-coral', textClass: 'text-coral' },
+  transfer: { label: 'Transfer', icon: '⇄', badgeClass: 'bg-indigo/10 text-indigo', textClass: 'text-indigo' }
+}
 
 // Modals State
 const showCreateModal = ref(false)
@@ -43,6 +50,12 @@ const createForm = reactive({
 })
 const createFormError = ref('')
 
+const createNamePlaceholder = computed(() => {
+  if (createForm.type === 'income') return 'Contoh: Gaji, Bonus, Investasi'
+  if (createForm.type === 'transfer') return 'Contoh: Transfer Internal, Top Up Dompet'
+  return 'Contoh: Makanan, Transportasi, Tagihan'
+})
+
 const editForm = reactive({
   name: ''
 })
@@ -58,6 +71,9 @@ const displayedCategories = computed(() => {
   }
   if (activeTab.value === 'expense') {
     return expenseCategories.value
+  }
+  if (activeTab.value === 'transfer') {
+    return transferCategories.value
   }
   return categories.value
 })
@@ -182,13 +198,13 @@ async function handleDeleteCategory() {
   <NuxtLayout>
     <template #header-action>
       <button 
-        @click="openCreateModal('expense')"
-        class="py-2 px-3.5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs sm:text-sm font-semibold rounded-buttons transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+        @click="openCreateModal(activeTab === 'all' ? 'expense' : activeTab)"
+        class="py-2 px-3 sm:px-3.5 min-h-11 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs sm:text-sm font-semibold rounded-buttons transition-all shadow-xs flex items-center gap-1.5 sm:gap-2 cursor-pointer"
       >
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        <span>Tambah Kategori</span>
+        <span class="whitespace-nowrap">Tambah<span class="hidden sm:inline"> Kategori</span></span>
       </button>
     </template>
 
@@ -248,11 +264,11 @@ async function handleDeleteCategory() {
               </div>
 
               <!-- Tab Switcher -->
-              <div class="inline-flex bg-paper p-1 rounded-xl border border-hairline self-start sm:self-auto">
+              <div class="flex flex-wrap bg-paper p-1 rounded-xl border border-hairline self-start sm:self-auto max-w-full">
                 <button 
                   @click="activeTab = 'all'"
                   :class="[
-                    'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+                    'min-h-11 px-3.5 rounded-lg text-sm font-semibold transition-all cursor-pointer',
                     activeTab === 'all' 
                       ? 'bg-canvas text-ink shadow-2xs border border-hairline/60' 
                       : 'text-slate hover:text-ink'
@@ -271,7 +287,7 @@ async function handleDeleteCategory() {
                   ]"
                 >
                   <span>↓ Pemasukan</span>
-                  <span class="font-mono text-[11px]">({{ incomeCategories.length }})</span>
+                  <span class="font-mono text-[12px]">({{ incomeCategories.length }})</span>
                 </button>
 
                 <button 
@@ -284,7 +300,20 @@ async function handleDeleteCategory() {
                   ]"
                 >
                   <span>↑ Pengeluaran</span>
-                  <span class="font-mono text-[11px]">({{ expenseCategories.length }})</span>
+                  <span class="font-mono text-[12px]">({{ expenseCategories.length }})</span>
+                </button>
+
+                <button 
+                  @click="activeTab = 'transfer'"
+                  :class="[
+                    'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5',
+                    activeTab === 'transfer' 
+                      ? 'bg-canvas text-indigo shadow-2xs border border-hairline/60' 
+                      : 'text-slate hover:text-indigo'
+                  ]"
+                >
+                  <span>⇄ Transfer</span>
+                  <span class="font-mono text-[12px]">({{ transferCategories.length }})</span>
                 </button>
               </div>
             </div>
@@ -302,20 +331,20 @@ async function handleDeleteCategory() {
               <div class="w-14 h-14 bg-paper rounded-2xl flex items-center justify-center text-slate mb-3 border border-hairline">
                 🏷️
               </div>
-              <h4 class="font-display text-base font-semibold text-ink mb-1">Belum Ada Kategori {{ activeTab !== 'all' ? (activeTab === 'income' ? 'Pemasukan' : 'Pengeluaran') : '' }}</h4>
+              <h4 class="font-display text-base font-semibold text-ink mb-1">Belum Ada Kategori {{ activeTab !== 'all' ? categoryTypeMeta[activeTab].label : '' }}</h4>
               <p class="text-xs text-slate max-w-sm mb-4">
                 Tambahkan label kategori baru untuk mengelompokkan transaksi Anda.
               </p>
               <button 
-                @click="openCreateModal(activeTab === 'income' ? 'income' : 'expense')"
-                class="py-2 px-4 bg-indigo hover:bg-indigo/90 text-canvas font-body text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                @click="openCreateModal(activeTab === 'all' ? 'expense' : activeTab)"
+                class="py-2.5 px-4 min-h-12 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all cursor-pointer inline-flex items-center"
               >
-                + Tambah Kategori {{ activeTab === 'income' ? 'Pemasukan' : 'Pengeluaran' }}
+                + Tambah Kategori {{ activeTab !== 'all' ? categoryTypeMeta[activeTab].label : '' }}
               </button>
             </div>
 
             <!-- Category Grid List -->
-            <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div v-else class="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-4">
               <div 
                 v-for="category in displayedCategories" 
                 :key="category.id"
@@ -326,26 +355,26 @@ async function handleDeleteCategory() {
                   <div 
                     :class="[
                       'w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0',
-                      category.type === 'income' ? 'bg-emerald/10 text-emerald' : 'bg-coral/10 text-coral'
+                      categoryTypeMeta[category.type].badgeClass
                     ]"
                   >
-                    {{ category.type === 'income' ? '↓' : '↑' }}
+                    {{ categoryTypeMeta[category.type].icon }}
                   </div>
 
-                  <div class="truncate">
-                    <h4 class="font-display text-sm font-semibold text-ink tracking-tight truncate" :title="category.name">
+                  <div class="min-w-0">
+                    <h4 class="font-display text-sm font-semibold text-ink tracking-tight break-words">
                       {{ category.name }}
                     </h4>
                     <div class="flex items-center gap-2 mt-0.5">
                       <span 
                         :class="[
-                          'text-[10px] font-semibold font-mono uppercase px-2 py-0.5 rounded-full',
-                          category.type === 'income' ? 'bg-emerald/10 text-emerald' : 'bg-coral/10 text-coral'
+                          'text-[11px] font-semibold font-mono uppercase px-2 py-0.5 rounded-full',
+                          categoryTypeMeta[category.type].badgeClass
                         ]"
                       >
                         {{ category.type }}
                       </span>
-                      <span class="text-[11px] text-slate font-mono">{{ formatDate(category.created_at) }}</span>
+                      <span class="text-[11px] text-slate font-mono break-words">{{ formatDate(category.created_at) }}</span>
                     </div>
                   </div>
                 </div>
@@ -354,7 +383,7 @@ async function handleDeleteCategory() {
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button 
                     @click="openEditModal(category)"
-                    class="p-1.5 text-slate hover:text-indigo rounded-lg hover:bg-paper transition-colors cursor-pointer"
+                    class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-indigo rounded-lg hover:bg-paper transition-colors cursor-pointer"
                     title="Edit Nama Kategori"
                   >
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -364,7 +393,7 @@ async function handleDeleteCategory() {
 
                   <button 
                     @click="openDeleteModal(category)"
-                    class="p-1.5 text-slate hover:text-coral rounded-lg hover:bg-coral/10 transition-colors cursor-pointer"
+                    class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-coral rounded-lg hover:bg-coral/10 transition-colors cursor-pointer"
                     title="Hapus Kategori"
                   >
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -383,19 +412,19 @@ async function handleDeleteCategory() {
     <!-- MODAL 1: CREATE CATEGORY -->
     <div 
       v-if="showCreateModal" 
-      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-category-modal-title"
       @click.self="showCreateModal = false"
     >
-      <div class="bg-canvas w-full max-w-md rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6">
+      <div class="bg-canvas w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6 my-auto">
         <div class="flex items-center justify-between border-b border-hairline pb-4">
           <div>
             <h3 id="create-category-modal-title" class="font-display text-lg font-semibold text-ink">Buat Kategori Baru</h3>
             <p class="text-xs text-slate">Tambahkan label pengelompokan transaksi.</p>
           </div>
-          <button @click="showCreateModal = false" type="button" aria-label="Tutup form buat kategori" class="text-slate hover:text-ink p-1 cursor-pointer">✕</button>
+          <button @click="showCreateModal = false" type="button" aria-label="Tutup form buat kategori" class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-ink cursor-pointer">✕</button>
         </div>
 
         <form @submit.prevent="handleCreateCategory" class="space-y-5">
@@ -404,12 +433,12 @@ async function handleDeleteCategory() {
             <label class="block font-body text-xs font-semibold text-ink uppercase tracking-wider mb-2">
               Tipe Kategori
             </label>
-            <div class="grid grid-cols-2 gap-2 bg-paper p-1.5 rounded-xl border border-hairline">
+            <div class="grid grid-cols-3 gap-2 bg-paper p-1.5 rounded-xl border border-hairline">
               <button 
                 type="button"
                 @click="createForm.type = 'expense'"
                 :class="[
-                  'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer',
+                  'min-h-11 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
                   createForm.type === 'expense' 
                     ? 'bg-canvas text-coral shadow-2xs border border-coral/30' 
                     : 'text-slate hover:text-ink'
@@ -422,13 +451,26 @@ async function handleDeleteCategory() {
                 type="button"
                 @click="createForm.type = 'income'"
                 :class="[
-                  'py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer',
+                  'min-h-11 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
                   createForm.type === 'income' 
                     ? 'bg-canvas text-emerald shadow-2xs border border-emerald/30' 
                     : 'text-slate hover:text-ink'
                 ]"
               >
                 <span>↓ Pemasukan</span>
+              </button>
+
+              <button 
+                type="button"
+                @click="createForm.type = 'transfer'"
+                :class="[
+                  'min-h-11 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer',
+                  createForm.type === 'transfer' 
+                    ? 'bg-canvas text-indigo shadow-2xs border border-indigo/30' 
+                    : 'text-slate hover:text-ink'
+                ]"
+              >
+                <span>⇄ Transfer</span>
               </button>
             </div>
           </div>
@@ -442,9 +484,9 @@ async function handleDeleteCategory() {
               id="create-category-name"
               v-model="createForm.name"
               type="text"
-              :placeholder="createForm.type === 'income' ? 'Contoh: Gaji, Bonus, Investasi' : 'Contoh: Makanan, Transportasi, Tagihan'"
+              :placeholder="createNamePlaceholder"
               :disabled="actionLoading"
-              class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+              class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
             />
             <p v-if="createFormError" class="mt-1 text-xs text-coral font-body">
               {{ createFormError }}
@@ -456,14 +498,14 @@ async function handleDeleteCategory() {
               type="button" 
               @click="showCreateModal = false"
               :disabled="actionLoading"
-              class="py-2.5 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+              class="min-h-11 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center"
             >
               Batal
             </button>
             <button 
               type="submit" 
               :disabled="actionLoading"
-              class="py-2.5 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+              class="min-h-11 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center"
             >
               {{ actionLoading ? 'Menyimpan...' : 'Simpan Kategori' }}
             </button>
@@ -475,19 +517,19 @@ async function handleDeleteCategory() {
     <!-- MODAL 2: EDIT CATEGORY NAME -->
     <div 
       v-if="showEditModal" 
-      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-category-modal-title"
       @click.self="showEditModal = false"
     >
-      <div class="bg-canvas w-full max-w-md rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6">
+      <div class="bg-canvas w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6 my-auto">
         <div class="flex items-center justify-between border-b border-hairline pb-4">
           <div>
             <h3 id="edit-category-modal-title" class="font-display text-lg font-semibold text-ink">Edit Nama Kategori</h3>
             <p class="text-xs text-slate">Ubah nama label kategori Anda.</p>
           </div>
-          <button @click="showEditModal = false" type="button" aria-label="Tutup form edit kategori" class="text-slate hover:text-ink p-1 cursor-pointer">✕</button>
+          <button @click="showEditModal = false" type="button" aria-label="Tutup form edit kategori" class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-ink cursor-pointer">✕</button>
         </div>
 
         <form @submit.prevent="handleEditCategory" class="space-y-4">
@@ -497,8 +539,8 @@ async function handleDeleteCategory() {
               Tipe Kategori (Read-Only)
             </label>
             <div class="px-4 py-2.5 bg-paper rounded-inputs border border-hairline text-sm font-semibold flex items-center gap-2">
-              <span :class="editingCategory?.type === 'income' ? 'text-emerald' : 'text-coral'">
-                {{ editingCategory?.type === 'income' ? '↓ Pemasukan (Income)' : '↑ Pengeluaran (Expense)' }}
+              <span v-if="editingCategory" :class="categoryTypeMeta[editingCategory.type].textClass">>
+                {{ categoryTypeMeta[editingCategory.type].icon }} {{ categoryTypeMeta[editingCategory.type].label }} ({{ editingCategory.type }})
               </span>
             </div>
             <p class="mt-1 text-[11px] text-slate font-body">
@@ -517,7 +559,7 @@ async function handleDeleteCategory() {
               type="text"
               placeholder="Masukkan nama kategori baru"
               :disabled="actionLoading"
-              class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+              class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
             />
             <p v-if="editFormError" class="mt-1 text-xs text-coral font-body">
               {{ editFormError }}
@@ -529,14 +571,14 @@ async function handleDeleteCategory() {
               type="button" 
               @click="showEditModal = false"
               :disabled="actionLoading"
-              class="py-2.5 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+              class="min-h-11 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center"
             >
               Batal
             </button>
             <button 
               type="submit" 
               :disabled="actionLoading"
-              class="py-2.5 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+              class="min-h-11 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center"
             >
               {{ actionLoading ? 'Memperbarui...' : 'Simpan Perubahan' }}
             </button>
@@ -548,13 +590,13 @@ async function handleDeleteCategory() {
     <!-- MODAL 3: DELETE CONFIRMATION & 409 HANDLING -->
     <div 
       v-if="showDeleteModal" 
-      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4"
+      class="fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-category-modal-title"
       @click.self="showDeleteModal = false"
     >
-      <div class="bg-canvas w-full max-w-md rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6">
+      <div class="bg-canvas w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[16px] border border-hairline shadow-xl p-6 sm:p-8 space-y-6 my-auto">
         <div class="flex items-center justify-between border-b border-hairline pb-4">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-lg bg-coral/10 text-coral flex items-center justify-center font-bold">
@@ -565,7 +607,7 @@ async function handleDeleteCategory() {
               <p class="text-xs text-slate">Konfirmasi penghapusan kategori transaksi.</p>
             </div>
           </div>
-          <button @click="showDeleteModal = false" type="button" aria-label="Tutup konfirmasi hapus" class="text-slate hover:text-ink p-1 cursor-pointer">✕</button>
+          <button @click="showDeleteModal = false" type="button" aria-label="Tutup konfirmasi hapus" class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-ink cursor-pointer">✕</button>
         </div>
 
         <!-- Delete Error Alert (409 Conflict) -->
@@ -591,7 +633,7 @@ async function handleDeleteCategory() {
             type="button" 
             @click="showDeleteModal = false"
             :disabled="actionLoading"
-            class="py-2.5 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+            class="min-h-11 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center"
           >
             {{ deleteErrorMessage ? 'Tutup' : 'Batal' }}
           </button>
@@ -600,7 +642,7 @@ async function handleDeleteCategory() {
             type="button" 
             @click="handleDeleteCategory"
             :disabled="actionLoading"
-            class="py-2.5 px-5 bg-coral hover:bg-coral/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+            class="min-h-11 px-5 bg-coral hover:bg-coral/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center"
           >
             {{ actionLoading ? 'Menghapus...' : 'Ya, Hapus Kategori' }}
           </button>

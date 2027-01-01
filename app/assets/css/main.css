@@ -9,3 +9,9 @@
     background-color: var(--color-cloud);
   }
 }
+
+/* Ledger Mono figures must never push the page horizontally on small
+   screens: any overly long balance wraps instead of overflowing. */
+.font-mono {
+  overflow-wrap: anywhere;
+}
