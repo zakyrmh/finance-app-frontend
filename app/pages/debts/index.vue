@@ -46,7 +46,6 @@ const createForm = reactive({
   counterparty_name: '',
   type: 'receivable' as DebtType,
   total_amount: 0,
-  to_wallet_id: '' as string | null,
   from_wallet_id: '' as string | null
 })
 const createFormError = ref('')
@@ -154,10 +153,6 @@ async function handleCreateDebt() {
     createFormError.value = 'Total nominal harus lebih dari 0'
     return
   }
-  if (createForm.type === 'receivable' && !createForm.to_wallet_id) {
-    createFormError.value = 'Dompet tujuan wajib dipilih untuk piutang'
-    return
-  }
   if (createForm.type === 'receivable' && !createForm.from_wallet_id) {
     createFormError.value = 'Dompet sumber dana wajib dipilih untuk piutang'
     return
@@ -169,13 +164,11 @@ async function handleCreateDebt() {
       counterparty_name: createForm.counterparty_name.trim(),
       type: createForm.type,
       total_amount: Number(createForm.total_amount),
-      to_wallet_id: createForm.type === 'receivable' ? createForm.to_wallet_id || undefined : undefined,
       from_wallet_id: createForm.type === 'receivable' ? createForm.from_wallet_id || undefined : undefined
     })
     showCreateModal.value = false
     createForm.counterparty_name = ''
     createForm.total_amount = 0
-    createForm.to_wallet_id = null
     createForm.from_wallet_id = null
   } catch (err: any) {
     createFormError.value = err?.data?.error || err?.message || 'Gagal mencatat hutang/piutang baru'
@@ -641,27 +634,6 @@ async function handleDeleteDebt() {
             </select>
             <p class="mt-1 text-[11px] text-slate font-body">
               Uang akan keluar dari dompet ini saat piutang dibuat (menyesuaikan saldo nyata).
-            </p>
-          </div>
-
-          <!-- To Wallet (receivable only) -->
-          <div v-if="createForm.type === 'receivable'">
-            <label for="create-to-wallet" class="block font-body text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
-              Dompet Tujuan Uang Pinjaman (Wajib)
-            </label>
-            <select
-              id="create-to-wallet"
-              v-model="createForm.to_wallet_id"
-              :disabled="actionLoading"
-              class="w-full px-4 py-2.5 bg-canvas text-ink text-base sm:text-sm font-body border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
-            >
-              <option value="">-- Pilih Dompet Tujuan --</option>
-              <option v-for="w in wallets" :key="w.id" :value="w.id">
-                {{ w.name }} (Saldo: {{ formatRupiah(w.balance) }})
-              </option>
-            </select>
-            <p class="mt-1 text-[11px] text-slate font-body">
-              Saat piutang ini dibayar, uang akan masuk ke dompet ini.
             </p>
           </div>
 
