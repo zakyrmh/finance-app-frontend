@@ -1,4 +1,4 @@
-import type { TransactionSummary, TransactionListResponse, TransactionResponse, CreateTransactionPayload } from '~/types/transaction'
+import type { TransactionSummary, TransactionListResponse, TransactionResponse, CreateTransactionPayload, UpdateTransactionPayload } from '~/types/transaction'
 
 export function useTransactions() {
   const api = useApi()
@@ -43,6 +43,19 @@ export function useTransactions() {
     }
   }
 
+  async function fetchTransactionDetail(id: string) {
+    error.value = null
+    try {
+      const response = await api<TransactionResponse>(`/transactions/${id}`, {
+        method: 'GET'
+      })
+      return response.data
+    } catch (err: any) {
+      error.value = err?.data?.error || err?.message || 'Gagal mengambil detail transaksi'
+      throw err
+    }
+  }
+
   async function createTransaction(payload: CreateTransactionPayload) {
     error.value = null
     try {
@@ -60,6 +73,39 @@ export function useTransactions() {
     }
   }
 
+  async function updateTransaction(id: string, payload: UpdateTransactionPayload) {
+    error.value = null
+    try {
+      const response = await api<TransactionResponse>(`/transactions/${id}`, {
+        method: 'PUT',
+        body: payload
+      })
+      if (response.data) {
+        const idx = transactions.value.findIndex(t => t.id === id)
+        if (idx !== -1) {
+          transactions.value[idx] = response.data
+        }
+      }
+      return response.data
+    } catch (err: any) {
+      error.value = err?.data?.error || err?.message || 'Gagal memperbarui transaksi'
+      throw err
+    }
+  }
+
+  async function deleteTransaction(id: string) {
+    error.value = null
+    try {
+      await api(`/transactions/${id}`, {
+        method: 'DELETE'
+      })
+      transactions.value = transactions.value.filter(t => t.id !== id)
+    } catch (err: any) {
+      error.value = err?.data?.error || err?.message || 'Gagal membatalkan transaksi'
+      throw err
+    }
+  }
+
   return {
     transactions,
     loading,
@@ -70,6 +116,9 @@ export function useTransactions() {
     totalIncomeAmount,
     totalExpenseAmount,
     fetchTransactions,
-    createTransaction
+    fetchTransactionDetail,
+    createTransaction,
+    updateTransaction,
+    deleteTransaction
   }
 }

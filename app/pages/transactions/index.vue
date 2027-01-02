@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, reactive, onMounted, onUnmounted } from 'vue'
-import type { TransactionType, TransactionItemPayload } from '~/types/transaction'
+import type { TransactionType, TransactionItemPayload, TransactionDetail } from '~/types/transaction'
 
 // SEO Meta
 useSeoMeta({
@@ -19,8 +19,11 @@ const {
   loading: transactionsLoading, 
   totalIncomeAmount, 
   totalExpenseAmount, 
-  fetchTransactions, 
-  createTransaction 
+  fetchTransactions,
+  fetchTransactionDetail,
+  createTransaction,
+  updateTransaction,
+  deleteTransaction
 } = useTransactions()
 
 const { wallets, fetchWallets } = useWallets()
@@ -32,6 +35,8 @@ const activeWalletFilter = ref<string | null>(null)
 
 // Modal State
 const showCreateModal = ref(false)
+const editingId = ref<string | null>(null)
+const showDeleteConfirm = ref<string | null>(null)
 const actionLoading = ref(false)
 const formError = ref('')
 
@@ -42,6 +47,7 @@ const transactionForm = reactive({
   to_wallet_id: '',
   transfer_category_id: '',
   description: '',
+  transaction_date: '',
   transfer_amount: 0,
   selected_debt_id: ''
 })
@@ -108,6 +114,9 @@ function handleKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && showCreateModal.value) {
     showCreateModal.value = false
   }
+  if (e.key === 'Escape' && showDeleteConfirm.value) {
+    showDeleteConfirm.value = null
+  }
 }
 
 // Initial Fetch
@@ -129,17 +138,94 @@ onUnmounted(() => {
 
 // Handlers
 function openCreateModal(defaultType: TransactionType = 'expense') {
+  editingId.value = null
   transactionForm.type = defaultType
   transactionForm.wallet_id = wallets.value[0]?.id || ''
   transactionForm.to_wallet_id = wallets.value[1]?.id || ''
   transactionForm.transfer_category_id = ''
   transactionForm.description = ''
+  transactionForm.transaction_date = ''
   transactionForm.transfer_amount = 0
   transactionForm.selected_debt_id = ''
 
   formItems.value = [{ item_name: '', qty: 1, price: 0, is_split: false, category_id: '' }]
   formError.value = ''
   showCreateModal.value = true
+}
+
+// Konversi string datetime-local (YYYY-MM-DDTHH:mm) menjadi ISO untuk backend
+function toISODateTime(localValue: string): string {
+  if (!localValue) return new Date().toISOString()
+  return new Date(localValue).toISOString()
+}
+
+// Konversi ISO datetime menjadi value input datetime-local (lokal)
+function toDateTimeLocal(isoValue: string): string {
+  if (!isoValue) return ''
+  const d = new Date(isoValue)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+async function openEditModal(id: string) {
+  formError.value = ''
+  actionLoading.value = true
+  try {
+    const detail: TransactionDetail = await fetchTransactionDetail(id)
+    editingId.value = id
+    transactionForm.type = detail.type
+    transactionForm.wallet_id = detail.wallet_id
+    transactionForm.to_wallet_id = detail.to_wallet_id || ''
+    transactionForm.description = detail.description || ''
+    transactionForm.transaction_date = toDateTimeLocal(detail.transaction_date || detail.created_at)
+    transactionForm.selected_debt_id = ''
+
+    if (detail.type === 'transfer') {
+      transactionForm.transfer_amount = detail.items?.[0]?.price || 0
+      transactionForm.transfer_category_id = detail.items?.[0]?.category_id || ''
+      formItems.value = [{ item_name: '', qty: 1, price: 0, is_split: false, category_id: '' }]
+    } else {
+      transactionForm.transfer_amount = 0
+      transactionForm.transfer_category_id = ''
+      formItems.value = (detail.items || []).map(item => ({
+        item_name: item.item_name,
+        qty: item.qty,
+        price: item.price,
+        is_split: !!item.is_split,
+        category_id: item.category_id
+      }))
+      // Prefill debt rowo pertama jika item mana pun beris_split
+      const splitItem = (detail.items || []).find(item => item.is_split)
+      transactionForm.selected_debt_id = splitItem?.debt_id || ''
+    }
+
+    formError.value = ''
+    showCreateModal.value = true
+  } catch (err: any) {
+    formError.value = err?.data?.error || err?.message || 'Gagal memuat detail transaksi'
+  } finally {
+    actionLoading.value = false
+  }
+}
+
+function closeModal() {
+  showCreateModal.value = false
+  editingId.value = null
+}
+
+async function handleDeleteTransaction(id: string) {
+  actionLoading.value = true
+  try {
+    await deleteTransaction(id)
+    await fetchWallets()
+    await fetchDebts()
+    showDeleteConfirm.value = null
+  } catch (err: any) {
+    formError.value = err?.data?.error || err?.message || 'Gagal membatalkan transaksi'
+  } finally {
+    actionLoading.value = false
+  }
 }
 
 function addItemRow() {
@@ -231,21 +317,30 @@ async function handleCreateTransaction() {
       }))
     }
 
-    await createTransaction({
+    const basePayload = {
       type: transactionForm.type,
       wallet_id: transactionForm.wallet_id,
       to_wallet_id: transactionForm.type === 'transfer' ? transactionForm.to_wallet_id : undefined,
       description: transactionForm.description.trim() || undefined,
       items: itemsPayload
-    })
+    }
+
+    if (editingId.value) {
+      await updateTransaction(editingId.value, {
+        ...basePayload,
+        transaction_date: toISODateTime(transactionForm.transaction_date)
+      })
+    } else {
+      await createTransaction(basePayload)
+    }
 
     // Refetch wallets & debts so updated balances & debt progress reflect immediately!
     await fetchWallets()
     await fetchDebts()
 
-    showCreateModal.value = false
+    closeModal()
   } catch (err: any) {
-    formError.value = err?.data?.error || err?.message || 'Gagal mencatat transaksi baru'
+    formError.value = err?.data?.error || err?.message || 'Gagal menyimpan transaksi baru'
   } finally {
     actionLoading.value = false
   }
@@ -379,6 +474,12 @@ async function handleCreateTransaction() {
               </div>
             </div>
 
+            <!-- Inline Error Banner (mis. gagal batalkan/load transaksi di luar modal) -->
+            <div v-if="formError && !showCreateModal" class="bg-coral/10 border border-coral/30 rounded-lg px-4 py-3 text-xs font-body text-coral">
+              {{ formError }}
+              <button type="button" class="ml-2 underline hover:text-coral/80 cursor-pointer" @click="formError = ''">Tutup</button>
+            </div>
+
             <!-- Loading State -->
             <div v-if="transactionsLoading" class="py-12 text-center text-slate text-sm font-mono animate-pulse">
               Memuat riwayat transaksi...
@@ -446,16 +547,78 @@ async function handleCreateTransaction() {
                 </div>
 
                 <!-- Transaction Amount (IBM Plex Mono) -->
-                <div class="text-left sm:text-right shrink-0">
-                  <div 
-                    :class="[
-                      'font-mono text-base sm:text-lg font-semibold tracking-tight',
-                      trx.type === 'income' ? 'text-emerald' : trx.type === 'expense' ? 'text-coral' : 'text-indigo'
-                    ]"
-                  >
-                    {{ trx.type === 'income' ? '+' : trx.type === 'expense' ? '-' : '' }}{{ formatRupiah(trx.total_amount) }}
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="text-left sm:text-right">
+                    <div 
+                      :class="[
+                        'font-mono text-base sm:text-lg font-semibold tracking-tight',
+                        trx.type === 'income' ? 'text-emerald' : trx.type === 'expense' ? 'text-coral' : 'text-indigo'
+                      ]"
+                    >
+                      {{ trx.type === 'income' ? '+' : trx.type === 'expense' ? '-' : '' }}{{ formatRupiah(trx.total_amount) }}
+                    </div>
+                    <span class="text-[12px] text-slate font-mono">Dihitung otomatis oleh DB trigger</span>
                   </div>
-                  <span class="text-[12px] text-slate font-mono">Dihitung otomatis oleh DB trigger</span>
+
+                  <!-- Action Buttons: Edit & Hapus -->
+                  <div class="flex items-center gap-1 shrink-0">
+                    <!-- Edit -->
+                    <button
+                      type="button"
+                      @click="openEditModal(trx.id)"
+                      :disabled="actionLoading"
+                      class="min-w-9 min-h-9 flex items-center justify-center text-slate hover:text-indigo hover:bg-indigo/10 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                      title="Edit Transaksi"
+                    >
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+
+                    <!-- Hapus dengan dropdown konfirmasi custom -->
+                    <div class="relative">
+                      <button
+                        type="button"
+                        @click="showDeleteConfirm = showDeleteConfirm === trx.id ? null : trx.id"
+                        :disabled="actionLoading"
+                        class="min-w-9 min-h-9 flex items-center justify-center text-slate hover:text-coral hover:bg-coral/10 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                        title="Batalkan / Hapus Transaksi"
+                      >
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+
+                      <!-- Dropdown Konfirmasi Custom -->
+                      <div
+                        v-if="showDeleteConfirm === trx.id"
+                        class="absolute right-0 top-full mt-2 z-20 w-64 bg-canvas rounded-xl border border-hairline shadow-xl p-3"
+                      >
+                        <p class="text-xs font-semibold text-ink mb-0.5">Batalkan transaksi ini?</p>
+                        <p class="text-[11px] text-slate mb-3">
+                          Saldo dompet <span class="font-semibold text-ink">{{ getWalletName(trx.wallet_id) }}</span> akan dikembalikan sesuai transaksi.
+                        </p>
+                        <div class="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            @click="showDeleteConfirm = null"
+                            :disabled="actionLoading"
+                            class="min-h-8 px-3 text-xs font-semibold text-slate hover:text-ink rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="button"
+                            @click="handleDeleteTransaction(trx.id)"
+                            :disabled="actionLoading"
+                            class="min-h-8 px-3 text-xs font-semibold text-canvas bg-coral hover:bg-coral/90 rounded-lg transition-all cursor-pointer disabled:opacity-50 inline-flex items-center"
+                          >
+                            {{ actionLoading ? 'Memproses...' : 'Ya, Batalkan' }}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -472,17 +635,21 @@ async function handleCreateTransaction() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="transaction-modal-title"
-      @click.self="showCreateModal = false"
+      @click.self="closeModal"
     >
       <div class="bg-canvas w-full max-w-2xl rounded-[16px] border border-hairline shadow-2xl flex flex-col h-[calc(100dvh-1rem)] sm:h-auto max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] my-auto overflow-hidden">
         
         <!-- Modal Header (Fixed Top) -->
         <div class="px-6 py-4 sm:px-8 sm:py-5 border-b border-hairline flex items-center justify-between shrink-0 bg-canvas">
           <div>
-            <h3 id="transaction-modal-title" class="font-display text-lg sm:text-xl font-semibold text-ink">Catat Transaksi Baru</h3>
-            <p class="text-xs text-slate">Hubungkan dompet, kategori, & pelunasan hutang.</p>
+            <h3 id="transaction-modal-title" class="font-display text-lg sm:text-xl font-semibold text-ink">
+              {{ editingId ? 'Edit Transaksi' : 'Catat Transaksi Baru' }}
+            </h3>
+            <p class="text-xs text-slate">
+              {{ editingId ? 'Perbarui dompet, kategori, item & tanggal transaksi.' : 'Hubungkan dompet, kategori, & pelunasan hutang.' }}
+            </p>
           </div>
-          <button @click="showCreateModal = false" type="button" aria-label="Tutup form transaksi" class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-ink rounded-lg hover:bg-paper transition-colors cursor-pointer">✕</button>
+          <button @click="closeModal" type="button" aria-label="Tutup form transaksi" class="min-w-11 min-h-11 flex items-center justify-center text-slate hover:text-ink rounded-lg hover:bg-paper transition-colors cursor-pointer">✕</button>
         </div>
 
         <!-- Modal Form Container -->
@@ -646,6 +813,25 @@ async function handleCreateTransaction() {
               />
             </div>
 
+            <!-- Section 3b: Tanggal Transaksi (bisa diedit saat update) -->
+            <div>
+              <label for="form-transaction-date" class="block font-body text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
+                Tanggal Transaksi
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  id="form-transaction-date"
+                  v-model="transactionForm.transaction_date"
+                  type="datetime-local"
+                  :disabled="actionLoading"
+                  class="w-full px-4 py-2.5 bg-canvas text-ink placeholder:text-silver text-base sm:text-sm font-mono border border-hairline focus:border-indigo focus:ring-1 focus:ring-indigo rounded-inputs focus:outline-none"
+                />
+              </div>
+              <p class="mt-1 text-[11px] text-slate">
+                {{ editingId ? 'Diperbarui saat edit; dipakai laporan bulanan.' : 'Kosongkan untuk memakai waktu sekarang.' }}
+              </p>
+            </div>
+
             <!-- Section 4: Transfer Amount (FOR TRANSFER ONLY) -->
             <div v-if="transactionForm.type === 'transfer'">
               <label for="form-transfer-amount" class="block font-body text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
@@ -773,7 +959,7 @@ async function handleCreateTransaction() {
           <div class="px-6 py-4 sm:px-8 sm:py-5 border-t border-hairline flex items-center justify-end gap-3 shrink-0 bg-canvas">
             <button 
               type="button" 
-              @click="showCreateModal = false"
+              @click="closeModal"
               :disabled="actionLoading"
               class="min-h-11 px-4 text-slate hover:text-ink font-body text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center"
             >
@@ -784,7 +970,7 @@ async function handleCreateTransaction() {
               :disabled="actionLoading"
               class="min-h-11 px-5 bg-indigo hover:bg-indigo/90 text-canvas font-body text-sm font-semibold rounded-lg transition-all shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center"
             >
-              {{ actionLoading ? 'Mencatat...' : 'Simpan Transaksi' }}
+              {{ actionLoading ? (editingId ? 'Menyimpan...' : 'Mencatat...') : (editingId ? 'Simpan Perubahan' : 'Simpan Transaksi') }}
             </button>
           </div>
 

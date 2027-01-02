@@ -17,6 +17,15 @@ export type CreateTransactionPayload = {
   items: TransactionItemPayload[]
 }
 
+export type UpdateTransactionPayload = {
+  type: TransactionType
+  wallet_id: string
+  to_wallet_id?: string
+  description?: string
+  transaction_date: string
+  items: TransactionItemPayload[]
+}
+
 export type TransactionItemDetail = {
   id: string
   transaction_id: string
@@ -37,10 +46,12 @@ export type TransactionSummary = {
   type: TransactionType
   reference_code: string
   wallet_id: string
+  to_wallet_id?: string
   total_amount: number
   personal_amount: number
   split_amount: number
   description?: string
+  transaction_date?: string
   created_at: string
   category_id: null
 }
